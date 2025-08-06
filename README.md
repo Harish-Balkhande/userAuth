@@ -41,7 +41,8 @@ CREATE TABLE users (
 );
 
 ### 3. Configure the App
-Open .env and update these lines:
+- copy the env file to .env
+- Open .env and update these lines:
 
 database.default.hostname = localhost
 database.default.database = user_management
