@@ -1,14 +1,10 @@
 
 <?= view('layout/header') ?>
 <?= view('layout/flash') ?>
-<h2>Login</h2>
 
-<?php if (isset($validation)): ?>
-    <div style="color: red">
-        <?= $validation->listErrors() ?>
-    </div>
-<?php endif; ?>
 
+
+    <h2>Login</h2>
 <form method="POST" action="<?= site_url('login') ?>">
     <table>
         <tr><td>Name</td><td>:<input type="text" name="username" required></td></tr>

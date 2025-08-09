@@ -23,23 +23,42 @@ class UserController extends BaseController
             }
 
             $model = new UserModel();
-            $user = $model->findByUsername(trim($this->request->getPost('username')));
+            $username = $this->request->getPost('username');
+            $password = $this->request->getPost('password');
 
-            if ($user && password_verify($this->request->getPost('password'), $user['password'])) {
-                session()->set('user_id', $user['id']);
-                return redirect()->to('/dashboard')->with('success', 'Login successful!');
-            } else {
-                return redirect()->back()->with('error', 'Invalid username or password.');
+            // Find user by username
+            $user = $model->where('username', $username)->first();
+
+            if (!$user) {
+                // Username not found
+                return redirect()->back()->with('error', 'Username not found.');
             }
+
+            if (!password_verify($password, $user['password'])) {
+                // Password is incorrect
+                return redirect()->back()->with('error', 'Incorrect password.');
+            }
+
+            // Successful login
+            session()->set('user_id', $user['id']);
+            return redirect()->to('/dashboard')->with('success', 'Login successful!');
+
+
+
+            // $user = $model->findByUsername(trim($this->request->getPost('username')));
+
+            // if ($user && password_verify($this->request->getPost('password'), $user['password'])) {
+            //     session()->set('user_id', $user['id']);
+            //     return redirect()->to('/dashboard')->with('success', 'Login successful!');
+            // } else {
+            //     return redirect()->back()->with('error', 'Invalid username or password.');
+            // }
         }
 
         return view('auth/login');
     }
 
-   
-
-        
-   public function register()
+    public function register()
     {
         if ($this->request->getMethod() === 'POST') {
             $model = new UserModel();
@@ -66,6 +85,46 @@ class UserController extends BaseController
 
         return view('user/dashboard', $data);
     }
+
+    public function changePassword()
+    {
+        helper(['form']);
+
+        if ($this->request->getMethod() === 'POST') {
+            $rules = [
+                'old_password' => 'required',
+                'new_password' => 'required|min_length[6]',
+                'confirm_password' => 'required|matches[new_password]'
+            ];
+
+            if (!$this->validate($rules)) {
+                return view('user/change_password', [
+                    'validation' => $this->validator
+                ]);
+            }
+
+            $userId = session()->get('user_id');
+            if (!$userId) {
+                return redirect()->to('/login')->with('error', 'Please log in.');
+            }
+
+            $userModel = new UserModel();
+            $user = $userModel->find($userId);
+
+            if (!$user || !password_verify($this->request->getPost('old_password'), $user['password'])) {
+                return redirect()->back()->with('error', 'Old password is incorrect.');
+            }
+
+            // Update password
+            $newPassword = password_hash($this->request->getPost('new_password'), PASSWORD_DEFAULT);
+            $userModel->update($userId, ['password' => $newPassword]);
+
+            return redirect()->to('/dashboard')->with('success', 'Password changed successfully.');
+        }
+
+        return view('user/changePassword');
+    }
+
 
     public function create()
     {
